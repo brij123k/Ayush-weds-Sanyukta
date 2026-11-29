@@ -5,6 +5,7 @@
    ========================================================= */
 :root {
   --gold: #b8862b;
+  --gold-dark: #7a4a12; /* darker gold for small text that must be easy to read */
   --brown: #5c403a;
   --paper: #fcf3ec;
   --max: 600px;
@@ -80,8 +81,9 @@ button { border: 0; background: none; padding: 0; cursor: pointer; font: inherit
 /* "Scratch to reveal the date" hint above the heart */
 @keyframes hintPulse { 0%,100% { opacity: .65; } 50% { opacity: 1; } }
 .scratch-hint {
-  text-align: center; color: var(--gold);
-  font-size: calc(34 * var(--px)); font-style: italic; letter-spacing: .04em; line-height: 1.2;
+  text-align: center; color: var(--gold-dark);
+  font-size: calc(38 * var(--px)); font-style: italic;
+  text-shadow: 0 0 calc(6 * var(--px)) rgba(255, 250, 242, .9); letter-spacing: .04em; line-height: 1.2;
   pointer-events: none;
   animation: hintPulse 2.4s ease-in-out infinite;
 }
@@ -193,15 +195,16 @@ button { border: 0; background: none; padding: 0; cursor: pointer; font: inherit
 .tap-label {
   position: absolute; inset: 0;
   display: flex; justify-content: center; align-items: center; gap: calc(10 * var(--px));
-  color: var(--gold);
-  font-size: calc(42 * var(--px));
+  color: var(--gold-dark);
+  font-size: calc(58 * var(--px));
   letter-spacing: .04em;
   text-decoration: underline;
-  text-underline-offset: calc(8 * var(--px));
-  text-decoration-thickness: 1px;
+  text-underline-offset: calc(10 * var(--px));
+  text-decoration-thickness: 2px;
+  text-shadow: 0 0 calc(8 * var(--px)) rgba(255, 250, 242, .95);
   animation: tapNudge 2s ease-in-out infinite;
 }
-.tap-label svg { width: calc(44 * var(--px)); height: calc(44 * var(--px)); fill: currentColor; }
+.tap-label svg { width: calc(60 * var(--px)); height: calc(60 * var(--px)); fill: currentColor; }
 
 /* =========================================================
    Loader & toast

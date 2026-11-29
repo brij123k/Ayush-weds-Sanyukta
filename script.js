@@ -21,17 +21,118 @@ const CONFIG = {
 /* ---------- Background music ---------- */
 const music = (() => {
   if (!CONFIG.backgroundMusic) return { ready: false, start() {}, switchTo() { return 0; } };
-  const audio = new Audio(CONFIG.backgroundMusic);
-  audio.loop = true;
-  audio.preload = "auto";
-  audio.volume = 0.6;
-  const state = { ready: false, wanted: false };
 
   const btn = document.createElement("button");
   btn.className = "music-btn";
   btn.hidden = true;
   btn.innerHTML = '<span aria-hidden="true">♫</span>';
   document.body.appendChild(btn);
+
+  // Web Audio loops with NO gap. (An <audio> element with loop=true stops for a moment at the end
+  // of an MP3 before starting again – that was the "pause" in the middle of the music.)
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (Ctx) return webAudioPlayer(Ctx, btn);
+  return elementPlayer(btn); // very old browsers: the old way (small gap at the loop)
+})();
+
+function webAudioPlayer(Ctx, btn) {
+  // iPhone: play even when the ringer switch is on silent (Web Audio is muted there otherwise).
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+  const ctx = new Ctx();
+  const gain = ctx.createGain();
+  gain.gain.value = 0.6;
+  gain.connect(ctx.destination);
+
+  const buffers = {}; // url → Promise<AudioBuffer>
+  const load = (url) => buffers[url] || (buffers[url] = fetch(url)
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    .then((data) => new Promise((ok, fail) => ctx.decodeAudioData(data, ok, fail))));
+
+  const state = { ready: false, wanted: false, url: new URL(CONFIG.backgroundMusic, location.href).href,
+                  source: null, buffer: null, startedAt: 0 };
+  load(state.url).then(() => { state.ready = true; }).catch(() => { btn.hidden = true; }); // no file → no music
+
+  const playing = () => state.wanted && ctx.state === "running" && !!state.source;
+  const show = () => {
+    const on = playing();
+    btn.classList.toggle("playing", on);
+    btn.setAttribute("aria-label", on ? "Pause music" : "Play music");
+  };
+  ctx.onstatechange = show;
+
+  // where we are in the current song (seconds)
+  const position = () => state.buffer
+    ? ((ctx.currentTime - state.startedAt) % state.buffer.duration + state.buffer.duration) % state.buffer.duration
+    : 0;
+
+  function begin(url, at) {
+    return load(url).then((buffer) => {
+      if (state.url !== url) return; // another song was asked for meanwhile
+      if (state.source) { try { state.source.stop(); } catch (e) {} }
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.loop = true;
+      src.connect(gain);
+      const offset = at % buffer.duration;
+      src.start(0, offset);
+      state.source = src;
+      state.buffer = buffer;
+      state.startedAt = ctx.currentTime - offset;
+      btn.hidden = false;
+      show();
+    });
+  }
+  function resume() {
+    state.wanted = true;
+    ctx.resume().catch(() => {});
+    if (!state.source) begin(state.url, 0).catch(() => {});
+    show();
+  }
+
+  btn.addEventListener("click", () => {
+    if (playing()) { state.wanted = false; ctx.suspend(); }
+    else resume();
+    show();
+  });
+  // pause when the guest switches app/tab, resume when they come back
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) ctx.suspend();
+    else if (state.wanted) ctx.resume().catch(() => {});
+  });
+  // Safety net for phones: if the sound is still locked, the guest's next tap unlocks it.
+  const kick = (e) => {
+    if (e.target.closest && e.target.closest(".music-btn")) return;
+    if (state.wanted && ctx.state !== "running") ctx.resume().catch(() => {});
+  };
+  document.addEventListener("touchend", kick, { passive: true });
+  document.addEventListener("click", kick);
+
+  return {
+    get ready() { return state.ready; },
+    // must be called from a tap (browsers block sound without one)
+    start() { resume(); },
+    // Change the song. Returns where the previous song was, so it can resume later.
+    switchTo(src, at = 0) {
+      const url = new URL(src, location.href).href;
+      const was = position();
+      state.wanted = true;
+      ctx.resume().catch(() => {});
+      if (url !== state.url || !state.source) { // same song already going → just keep playing
+        state.url = url;
+        begin(url, at).catch(() => {});
+      }
+      show();
+      return was;
+    },
+  };
+}
+
+function elementPlayer(btn) {
+  const audio = new Audio(CONFIG.backgroundMusic);
+  audio.loop = true;
+  audio.preload = "auto";
+  audio.volume = 0.6;
+  const state = { ready: false, wanted: false };
   const show = () => {
     const on = !audio.paused;
     btn.classList.toggle("playing", on);
@@ -75,7 +176,7 @@ const music = (() => {
       return was;
     },
   };
-})();
+}
 
 /* ---------- Intro video → then the invite ---------- */
 (function intro() {
