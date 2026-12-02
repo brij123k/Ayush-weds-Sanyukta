@@ -85,7 +85,7 @@ function webAudioPlayer(Ctx, btn) {
   function resume() {
     state.wanted = true;
     ctx.resume().catch(() => {});
-    if (!state.source) begin(state.url, 0.9).catch(() => {});
+    if (!state.source) begin(state.url, 9).catch(() => {});
     show();
   }
 
@@ -159,7 +159,7 @@ function elementPlayer(btn) {
     // must be called from a tap (browsers block sound without one)
     start() {
       state.wanted = true;
-      if (!audio.currentTime) audio.currentTime = 0.9;
+      if (!audio.currentTime) audio.currentTime = 9;
       audio.play().then(() => { btn.hidden = false; }).catch(() => {});
     },
     // Change the song on this SAME player (phones only allow sound on a player a tap already started,
