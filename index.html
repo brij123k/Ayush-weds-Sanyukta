@@ -9,13 +9,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Gilda+Display&display=swap" rel="stylesheet" />
   <!-- bump ?v= after every change so browsers load the new files instead of a cached copy -->
-  <link rel="stylesheet" href="style.css?v=30" />
+  <link rel="stylesheet" href="style.css?v=31" />
 </head>
 <body class="intro-on">
 
-  <!-- Intro video: plays, holds on its "tap to open" frame, and opens the invite when tapped -->
+  <!-- Intro video: plays, holds on its "tap to open" frame, and opens the invite when tapped.
+       #t=0.9 → video + its audio start from 0.9 second -->
   <div id="intro" aria-label="Intro video">
-    <video id="introVideo" src="book.mp4#t=0.05" muted playsinline preload="auto"></video>
+    <video id="introVideo" src="book.mp4#t=0.9" muted playsinline preload="auto"></video>
   </div>
 
   <div id="loader">
@@ -116,7 +117,7 @@
     <img class="el dandiya"  src="assets/mameru/dandiya.png" style="--x:863; --y:10272; --w:216;" alt="" />
     <img class="el"          src="assets/sangeet/flower.png" style="--x:0; --y:8811; --w:508;" alt="" />
 
-  
+
     <!-- ========== VENUE (before the planner, so guests see it before opening the style guide) ========== -->
     <img class="el fade" src="assets/venue/venue-see-you.png" style="--x:0; --y:13406; --w:1080;"
          alt="See you in … at Stone Water Resort, Karjat" />
@@ -153,6 +154,21 @@
 
   </main>
 
-  <script src="script.js?v=30"></script>
+  <!-- Safety net: agar script.js video ko 0 par reset kare, toh bhi playback 0.9s se hi shuru ho -->
+  <script>
+    (function () {
+      var v = document.getElementById('introVideo');
+      var START = 0.9;
+      var fixed = false;
+      v.addEventListener('loadedmetadata', function () {
+        if (v.currentTime < START) v.currentTime = START;
+      });
+      v.addEventListener('play', function () {
+        if (!fixed && v.currentTime < START) v.currentTime = START;
+        fixed = true;
+      });
+    })();
+  </script>
+  <script src="script.js?v=31"></script>
 </body>
 </html>
